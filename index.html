@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>认知推理自测 · 思维训练场</title>
+<meta name="description" content="一套自用的认知推理练习：数理、规律、类比、空间、图形五大模块，随机组卷、加权计分、错题解析与通关练习。">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">认知推理自测<span>思维训练场</span></div>
+    <nav class="nav">
+      <button type="button" class="nav-btn active" data-nav="home">开始测试</button>
+      <button type="button" class="nav-btn" data-nav="practice">通关练习</button>
+      <button type="button" class="nav-btn" data-nav="about">说明</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ============ 首页 ============ -->
+  <section id="view-home" class="view">
+    <div class="wrap">
+      <div class="hero">
+        <h1>先看清自己的推理方式，再一关一关练上去</h1>
+        <p>五个模块随机组卷，按难度加权计分，交卷后给出参考位置和逐题解析。想补短板，就去通关练习按类别、按难度刷。</p>
+        <div class="chips">
+          <span class="chip">数理推理</span>
+          <span class="chip">找规律</span>
+          <span class="chip">类比推理</span>
+          <span class="chip">空间推理</span>
+          <span class="chip">图形推理</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">选择本次题量</div>
+        <div id="count-options" class="count-options">
+          <button type="button" class="count-btn" data-count="20">
+            <span class="count-num">20 题</span>
+            <span class="count-desc">约 6—8 分钟 · 快速摸底</span>
+          </button>
+          <button type="button" class="count-btn selected" data-count="40">
+            <span class="count-num">40 题</span>
+            <span class="count-desc">约 12—16 分钟 · 常规自测</span>
+          </button>
+          <button type="button" class="count-btn" data-count="60">
+            <span class="count-num">60 题</span>
+            <span class="count-desc">约 20—25 分钟 · 完整评估</span>
+          </button>
+        </div>
+        <p class="note" style="margin-top:14px">每套卷子按“基础 30% / 进阶 40% / 挑战 30%”的比例，从五个模块中分别抽题；基础题 1 分、进阶题 2 分、挑战题 3 分。</p>
+        <div class="start-row">
+          <button type="button" class="btn primary" id="btn-start">开始测试</button>
+          <span class="muted" id="home-wrong">错题本还是空的</span>
+        </div>
+      </div>
+
+      <div class="home-grid">
+        <div class="card">
+          <div class="card-title">我的记录</div>
+          <div id="history-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">分数怎么来的</div>
+          <p id="norm-status" class="note"></p>
+          <p class="muted" style="font-size:13.5px;margin-bottom:0">
+            参考指数以 100 为均值、15 为标准差换算，仅用于观察自己在同一套规则下的变化。
+            它不依赖全国常模，也不等同于任何标准化智力测验的分数。
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">使用前请知道</div>
+        <p class="disclaimer">
+          <strong>这是自用的认知推理练习工具。</strong>
+          题目为原创编写，或按常见题型结构改写，用于熟悉规律、训练思路，不是标准化智力测验，也未使用全国常模；
+          页面中的“参考指数”“超过多少人”都只在本站的评分规则和样本范围内成立，不能用于诊断、评价他人或任何正式用途。
+          如果某项能力长期明显影响学习或工作，请寻求专业机构评估。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 测试 ============ -->
+  <section id="view-test" class="view hidden">
+    <div class="wrap narrow">
+      <div class="test-bar">
+        <div class="progress-track"><div id="test-progress"></div></div>
+        <div class="test-meta">
+          <span id="test-counter">0 / 0 已答</span>
+          <span class="timer" id="test-timer">00:00</span>
+        </div>
+      </div>
+
+      <div class="card q-card" id="q-card"></div>
+
+      <div class="test-actions">
+        <button type="button" class="btn ghost" id="btn-prev">上一题</button>
+        <button type="button" class="btn" id="btn-next">下一题</button>
+        <button type="button" class="btn primary" id="btn-submit">交卷</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">答题卡<span class="tag">点数字可直接跳题</span></div>
+        <div id="answer-sheet" class="sheet"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 结果（动态） ============ -->
+  <section id="view-result" class="view hidden">
+    <div class="wrap narrow"></div>
+  </section>
+
+  <!-- ============ 练习（动态） ============ -->
+  <section id="view-practice" class="view hidden">
+    <div class="wrap"></div>
+  </section>
+
+  <!-- ============ 练习答题（动态） ============ -->
+  <section id="view-run" class="view hidden">
+    <div class="wrap narrow"></div>
+  </section>
+
+  <!-- ============ 说明 ============ -->
+  <section id="view-about" class="view hidden">
+    <div class="wrap narrow">
+      <div class="page-head">
+        <h1>说明</h1>
+        <p class="muted">这套工具怎么运作、分数怎么算、哪些说法不能乱用。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">三个部分</div>
+        <ul class="about-list">
+          <li><strong>自我测试：</strong>在五个模块中随机抽题，按难度加权计分，交卷后给出加权得分、参考指数、参考百分位和各模块表现。</li>
+          <li><strong>错题解析：</strong>交卷后只展示答错的题，给出正确答案、完整推导、常见误区和方法提示。</li>
+          <li><strong>通关练习：</strong>按类别与难度分为 15 关，每关 8 题，答对 6 题通关并解锁下一关；每题提交后立即判定并给出解析。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title">计分规则</div>
+        <dl class="kv">
+          <dt>题量与结构</dt><dd>20 / 40 / 60 题，五个模块均分，每模块按 3∶4∶3 抽基础、进阶、挑战题。</dd>
+          <dt>分值</dt><dd>基础题 1 分，进阶题 2 分，挑战题 3 分；加权得分 = 答对题目分值之和。</dd>
+          <dt>得分率</dt><dd>加权得分 ÷ 全卷满分，作为换算参考指数的输入。</dd>
+          <dt>参考指数</dt><dd>均值 100、标准差 15 的换算分数，只反映本次答题在同规则下的相对位置。</dd>
+          <dt>百分位</dt><dd>样本未达门槛时按参考分布估算；达到门槛后自动改用本站有效成绩的经验分布。</dd>
+        </dl>
+      </div>
+
+      <div class="card">
+        <div class="card-title">题目与版权</div>
+        <p class="muted" style="margin:0">
+          题库为自用整理：一部分是原创编写，一部分按公开题型结构重写，仅用于个人练习，不用于任何商业发行。
+          题目、选项和解析都存放在 <code>assets/js/bank-*.js</code> 中，可以直接按同样格式继续补充；
+          新增题目后刷新页面即可进入抽题池。
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">隐私</div>
+        <p class="muted" style="margin:0">
+          不做账号、不收集姓名与联系方式。成绩、错题和通关进度只保存在当前浏览器的本地存储里，换浏览器或清理缓存会丢失，也不会自动上传到任何服务器。
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">数据管理</div>
+        <p class="muted" style="margin:0 0 12px">
+          清空后，历史成绩、通关进度、错题本和本站成绩样本都会重置，已解锁的关卡会重新上锁。
+        </p>
+        <button type="button" class="btn ghost" id="btn-clear-data">清空本站记录</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">边界</div>
+        <p class="disclaimer" style="margin:0">
+          本工具不是标准化智力测验，没有专业常模、信效度检验和施测控制，结果受题目熟悉度、疲劳、设备与作答速度影响。
+          可以用它观察自己的变化、发现薄弱模块，但不要用它给自己或他人贴标签，更不要用于招聘、升学、医疗或心理诊断。
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  认知推理自测 · 自用练习工具　|　题库持续补充中　|　成绩仅保存在本机浏览器
+</footer>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-card">
+    <button type="button" class="modal-close" id="modal-close" aria-label="关闭">×</button>
+    <h3 id="modal-title"></h3>
+    <div id="modal-body"></div>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<noscript>
+  <div class="wrap"><div class="card">这个页面需要启用 JavaScript 才能做题。</div></div>
+</noscript>
+
+<script src="assets/js/figures.js"></script>
+<script src="assets/js/question-util.js"></script>
+<script src="assets/js/bank-math.js"></script>
+<script src="assets/js/bank-seq.js"></script>
+<script src="assets/js/bank-analogy.js"></script>
+<script src="assets/js/bank-spatial.js"></script>
+<script src="assets/js/bank-figure.js"></script>
+<script src="assets/js/bank.js"></script>
+<script src="assets/js/norm.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
