@@ -279,5 +279,29 @@
   [[2], [3], [4], [5]].forEach(function (p) { genN3N2(3, p[0]); });
   [[9, 2, 6], [11, 4, 5], [13, 3, 7], [8, 5, 8]].forEach(function (p) { genDiffGrow(3, p[0], p[1], p[2]); });
 
+  /* ================= 第四批扩充：找规律 +20（6 基础 / 7 进阶 / 7 挑战） ================= */
+  genArith(1, 6, 4);
+  genGeo(1, 2, 4);
+  genSquare(1, 4);
+  genDiffGrow(1, 8, 2, 1);
+  genFact(1, 3);
+  genLetter(1, 3, 4);
+
+  genArith(2, 9, 5);
+  genGeo(2, 6, 2);
+  genSquare(2, 30);
+  genInterleave(2, 7, 4, 20, 5);
+  genTri(2, 5);
+  genN3N2(2, 6);
+  genLetter(2, 5, 3);
+
+  genArith(3, 11, 9);
+  genGeo(3, 5, 3);
+  genCube(3, 6);
+  genFact(3, 4);
+  genSquarePlus(3, 5);
+  genDiffGrow(3, 6, 3, 5);
+  genLetter(3, 2, 4);
+
   global.BANK_SEQ = list;
 })(window);
