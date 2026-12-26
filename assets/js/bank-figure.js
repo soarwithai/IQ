@@ -478,5 +478,327 @@
       F.polyFig(4), F.polyFig(4), F.polyFig(8),
       F.polyFig(5), F.polyFig(4), null])));
 
+  /* 旋转且可缩放的长方形（中心固定） */
+  function mkRotRect(size, size2, rot) {
+    var s = size, h = s * 0.6;
+    return F.r(50 - s / 2, 50 - h / 2, s, h, { rot: rot });
+  }
+
+
+  /* ================= 扩充题库（图形规律，沿用上面的图元函数） ================= */
+  function addFig(level, stem, ans, wrongs, explain, tip, stemFig) {
+    var seen = {}, opts = [ans], key = JSON.stringify(ans);
+    wrongs.forEach(function (o) {
+      var k = JSON.stringify(o);
+      if (k === key || seen[k]) return;
+      seen[k] = 1;
+      opts.push(o);
+    });
+    if (opts.length < 4) return;
+    list.push(Q('figure', level, stem, opts, 0, explain, tip, stemFig));
+  }
+
+  var N_SQ = F.fig([F.r(18, 18, 64, 64)]);
+  var N_CI = F.fig([F.c(50, 50, 30)]);
+  var N_TRI = F.fig([F.t(50, 50, 34)]);
+  var N_DIA = F.fig([F.p([[50, 14], [86, 50], [50, 86], [14, 50]])]);
+  var N_Q = { k: 'q' };
+
+  /* ---- 基础 ---- */
+  addFig(1, '黑点的数量按规律变化，问号处应该是哪一个？',
+    dotFig(6, true), [dotFig(7, true), dotFig(5, true), dotFig(6, false)],
+    '黑点依次是 3 个、4 个、5 个，每次多 1 个，所以下一个应是 6 个。',
+    '数量题先数“有几个”，再算每次增加多少。',
+    F.row([dotFig(3, true), dotFig(4, true), dotFig(5, true), N_Q]));
+
+  addFig(1, '黑点的数量在减少，问号处应该是哪一个？',
+    dotFig(3, true), [dotFig(2, true), dotFig(4, true), dotFig(3, false)],
+    '黑点依次是 6 个、5 个、4 个，每次少 1 个，所以下一个应是 3 个。',
+    '递减规律同样要数清差值，注意别把“空心点”当成黑点。',
+    F.row([dotFig(6, true), dotFig(5, true), dotFig(4, true), N_Q]));
+
+  addFig(1, '外框的边数按规律变化，问号处应该是哪一个？',
+    F.polyFig(7), [F.polyFig(6), F.polyFig(8), F.polyFig(5)],
+    '外框依次是四边形、五边形、六边形，边数每次加 1，所以下一个应是七边形。',
+    '边数规律直接数多边形的边，注意别把圆当成“零边形”来数。',
+    F.row([F.polyFig(4), F.polyFig(5), F.polyFig(6), N_Q]));
+
+  addFig(1, '箭头每次按相同角度转动，问号处应该是哪一个？',
+    F.fig([F.a(50, 50, 180, 62)]), [F.fig([F.a(50, 50, 240, 62)]), F.fig([F.a(50, 50, 120, 62)]), F.fig([F.a(50, 50, 90, 62)])],
+    '箭头依次指向 0°、60°、120°（顺时针每次转 60°），下一步应再转 60°，指向 180°（朝下）。',
+    '转 60° 时箭头是斜的，可用“箭头与竖线的夹角”来判断转了多少。',
+    F.row([F.fig([F.a(50, 50, 0, 62)]), F.fig([F.a(50, 50, 60, 62)]), F.fig([F.a(50, 50, 120, 62)]), N_Q]));
+
+  addFig(1, '黑色小方块在四个角上按规律移动，问号处应该是哪一个？',
+    cornerChip(0), [cornerChip(1), cornerChip(2), chipCenter()],
+    '小黑块依次在右上、右下、左下，沿顺时针每次移动一个角，下一个应回到左上角。',
+    '四个角按顺时针编号 0—3，走满一圈就回到起点。',
+    F.row([cornerChip(1), cornerChip(2), cornerChip(3), N_Q]));
+
+  addFig(1, '小方块的数量按规律变化，问号处应该是哪一个？',
+    F.smallSquares(5), [F.smallSquares(4), F.smallSquares(6), F.smallSquares(3)],
+    '小方块依次是 2 个、3 个、4 个，每次多 1 个，下一个应有 5 个。',
+    '只数内部的小方块，不要把外层边框算进去。',
+    F.row([F.smallSquares(2), F.smallSquares(3), F.smallSquares(4), N_Q]));
+
+  addFig(1, '同心圆的数量按规律变化，问号处应该是哪一个？',
+    F.nestedCircles(5), [F.nestedCircles(4), F.nestedCircles(6), F.nestedCircles(3)],
+    '同心圆依次是 2 层、3 层、4 层，每次多 1 层，下一个应有 5 层。',
+    '数同心圆的层数就是数“有几个圈”。',
+    F.row([F.nestedCircles(2), F.nestedCircles(3), F.nestedCircles(4), N_Q]));
+
+  addFig(1, '圆的半径按规律变化，问号处应该是哪一个？',
+    F.fig([F.c(50, 50, 26)]), [F.fig([F.c(50, 50, 32)]), F.fig([F.c(50, 50, 20)]), F.fig([F.c(50, 50, 14)])],
+    '圆的半径依次是 8、14、20，每次增加 6，下一步半径应为 26。',
+    '比较圆的直径比比较半径更好判断，直径同样每次增加 12。',
+    F.row([F.fig([F.c(50, 50, 8)]), F.fig([F.c(50, 50, 14)]), F.fig([F.c(50, 50, 20)]), N_Q]));
+
+  addFig(1, '三角形每次按相同角度转动，问号处应该是哪一个？',
+    F.fig([F.t(50, 50, 34, 0)]), [F.fig([F.t(50, 50, 34, 90)]), F.fig([F.t(50, 50, 34, 180)]), F.fig([F.t(50, 50, 34, 270)])],
+    '三角形每次顺时针转 120°：0°、120°、240°，再转 120° 就是 360°，回到初始的尖朝上。',
+    '转 120° 是正三角形的“自身重合角”，转三次正好回到原样。',
+    F.row([F.fig([F.t(50, 50, 34, 0)]), F.fig([F.t(50, 50, 34, 120)]), F.fig([F.t(50, 50, 34, 240)]), N_Q]));
+
+  addFig(1, '方框内竖线的数量在变化，问号处应该是哪一个？',
+    vLinesInBox(6), [vLinesInBox(5), vLinesInBox(7), vLinesInBox(4)],
+    '方框里的竖线依次是 3 条、4 条、5 条，每次多 1 条，下一个应有 6 条。',
+    '数线时忽略外框，只数框内画出来的线。',
+    F.row([vLinesInBox(3), vLinesInBox(4), vLinesInBox(5), N_Q]));
+
+  addFig(1, '黑点沿着边的中点按规律移动，问号处应该是哪一个？',
+    pointOnEdge(2), [pointOnEdge(0), pointOnEdge(1), pointOnEdge(3)],
+    '黑点依次在左边、上边、右边，沿顺时针每次移动一个位置，下一个应到下边的中点。',
+    '把四个边的中点按顺时针编号（上 0、右 1、下 2、左 3），就不会数错。',
+    F.row([pointOnEdge(3), pointOnEdge(0), pointOnEdge(1), N_Q]));
+
+  addFig(1, '三角形的个数在变化，问号处应该是哪一个？',
+    triGlyphs(5), [triGlyphs(4), triGlyphs(6), triGlyphs(3)],
+    '三角形依次是 2 个、3 个、4 个，每次多 1 个，下一个应有 5 个。',
+    '个数变多时每个图形会变小，但仍要一一点数，不能只看“看起来变多了”。',
+    F.row([triGlyphs(2), triGlyphs(3), triGlyphs(4), N_Q]));
+
+  addFig(1, '阴影小格在九宫格中按规律移动，问号处应该是哪一个？',
+    shadowGrid(6), [shadowGrid(7), shadowGrid(5), shadowGrid(2)],
+    '阴影依次在左中、正中、右中，每步向右移动一格，再走一格就换到下一行最左边，即左下格。',
+    '九宫格按“从左到右、从上到下”编号 0—8，移动时按编号累加最稳妥。',
+    F.row([shadowGrid(3), shadowGrid(4), shadowGrid(5), N_Q]));
+
+  addFig(1, '方框内横线的数量在变化，问号处应该是哪一个？',
+    F.linesInBox(5), [F.linesInBox(4), F.linesInBox(6), F.linesInBox(3)],
+    '方框里的横线依次是 2 条、3 条、4 条，每次多 1 条，下一个应有 5 条。',
+    '横线题只数水平线，不要受外框上下两条边干扰。',
+    F.row([F.linesInBox(2), F.linesInBox(3), F.linesInBox(4), N_Q]));
+
+  addFig(1, '图形的大小按规律交替变化，问号处应该是哪一个？',
+    F.fig([F.c(50, 50, 32)]), [F.fig([F.c(50, 50, 18)]), F.fig([F.r(34, 34, 32, 32)]), F.fig([F.r(41, 41, 18, 18)])],
+    '圆按“大、小、大、小”交替，周期是 2，所以第 5 个应与第 1 个相同，是大圆。',
+    '交替规律只要确定周期，第 n 个图形就等于第 n−周期 个图形。',
+    F.row([F.fig([F.c(50, 50, 32)]), F.fig([F.c(50, 50, 18)]), F.fig([F.c(50, 50, 32)]), F.fig([F.c(50, 50, 18)]), N_Q]));
+
+  addFig(1, '正方形与三角形按规律交替出现，问号处应该是哪一个？',
+    N_SQ, [N_TRI, N_CI, N_DIA],
+    '方形与三角形交替出现：方、三角、方、三角，周期是 2，所以下一个应回到方形。',
+    '两种图形交替时，奇数位是同一种、偶数位是同一种。',
+    F.row([N_SQ, N_TRI, N_SQ, N_TRI, N_Q]));
+
+  /* ---- 进阶 ---- */
+  addFig(2, '外框的边数按规律变化，问号处应该是哪一个？',
+    F.polyFig(9), [F.polyFig(8), F.polyFig(10), F.polyFig(7)],
+    '外框依次是六边形、七边形、八边形，边数每次加 1，所以下一个应是九边形。',
+    '边数多时容易数错，可以数“角”的个数，与边数相同。',
+    F.row([F.polyFig(6), F.polyFig(7), F.polyFig(8), N_Q]));
+
+  addFig(2, '观察九宫格，每一行的边数从左到右依次增加，问号处应该是哪一个？',
+    F.polyFig(7), [F.polyFig(6), F.polyFig(8), F.polyFig(5)],
+    '第一行 3、4、5，第二行 4、5、6，每行从左到右边数加 1，且下一行比上一行整体多 1。第三行是 5、6、?，所以问号处是七边形。',
+    '矩阵题先看行内差，再看行与行之间差多少，两条规律要同时成立。',
+    F.mat([F.polyFig(3), F.polyFig(4), F.polyFig(5),
+      F.polyFig(4), F.polyFig(5), F.polyFig(6),
+      F.polyFig(5), F.polyFig(6), null]));
+
+  addFig(2, '观察九宫格，问号处应该是哪一个？',
+    frameWithDots('c', 1), [frameWithDots('r', 1), frameWithDots('c', 2), frameWithDots('t', 1)],
+    '每一列的外框形状相同（第一列圆、第二列方、第三列三角），每一行内部的黑点个数相同（第一行 3 个、第二行 2 个、第三行 1 个）。问号处在第一列、第三行，应是“圆内有 1 个点”。',
+    '行列各管一个特征时，先分别确定“形状看哪一维、数量看哪一维”。',
+    F.mat([frameWithDots('c', 3), frameWithDots('r', 3), frameWithDots('t', 3),
+      frameWithDots('c', 2), frameWithDots('r', 2), frameWithDots('t', 2),
+      null, frameWithDots('r', 1), frameWithDots('t', 1)]));
+
+  addFig(2, '箭头每次按相同角度转动，问号处应该是哪一个？',
+    F.fig([F.a(50, 50, 135, 62)]), [F.fig([F.a(50, 50, 180, 62)]), F.fig([F.a(50, 50, 90, 62)]), F.fig([F.a(50, 50, 225, 62)])],
+    '箭头依次指向 0°、45°、90°，每次顺时针转 45°，下一步应指向 135°（右下方）。',
+    '45° 这样的中间角度，看箭头与水平、垂直方向的相对关系最准。',
+    F.row([F.fig([F.a(50, 50, 0, 62)]), F.fig([F.a(50, 50, 45, 62)]), F.fig([F.a(50, 50, 90, 62)]), N_Q]));
+
+  addFig(2, '阴影小格在九宫格中按规律移动，问号处应该是哪一个？',
+    shadowGrid(8), [shadowGrid(7), shadowGrid(5), shadowGrid(6)],
+    '阴影从右上格出发，每次沿对角线方向走 2 格：2 → 4（中心）→ 6（左下）→ 8（右下）。所以问号处是右下格。',
+    '“跳格”题把九宫格按 0—8 编号，再按固定步长累加，最后落到哪一格最清楚。',
+    F.row([shadowGrid(2), shadowGrid(4), shadowGrid(6), N_Q]));
+
+  addFig(2, '每一行的第三个图形是前两个图形的共同部分，问号处应该是哪一个？',
+    N_DIA, [N_SQ, N_CI, N_TRI],
+    '第一行“方 + 圆”与“方 + 菱”共同含有方形，所以第三个是方形；第二行“圆 + 三角”与“圆 + 菱”共同含有圆，第三个是圆；第三行“菱 + 方”与“菱 + 三角”共同含有菱形，所以问号处是菱形。',
+    '“求同”叠加只保留在两个图形里都出现过的元素。',
+    F.mat([F.fig([F.r(18, 18, 64, 64), F.c(50, 50, 30)]), F.fig([F.r(18, 18, 64, 64), F.p([[50, 14], [86, 50], [50, 86], [14, 50]])]), F.fig([F.r(18, 18, 64, 64)]),
+      F.fig([F.c(50, 50, 30), F.t(50, 50, 34)]), F.fig([F.c(50, 50, 30), F.p([[50, 14], [86, 50], [50, 86], [14, 50]])]), F.fig([F.c(50, 50, 30)]),
+      F.fig([F.p([[50, 14], [86, 50], [50, 86], [14, 50]]), F.r(26, 26, 48, 48)]), F.fig([F.p([[50, 14], [86, 50], [50, 86], [14, 50]]), F.t(50, 50, 30)]), null]));
+
+  addFig(2, '每一行去掉两个图形共有的部分，剩下的组成第三个图形，问号处应该是哪一个？',
+    N_DIA, [N_SQ, N_CI, N_TRI],
+    '第一行“方 + 圆”去掉方形，剩圆；第二行“三角 + 圆”去掉圆，剩三角；第三行“菱 + 方”去掉方形，剩菱形。所以问号处是菱形。',
+    '“求异”叠加与“求同”正好相反：共有的删掉，只留独有的。',
+    F.mat([F.fig([F.r(18, 18, 64, 64), F.c(50, 50, 30)]), N_SQ, N_CI,
+      F.fig([F.t(50, 50, 34), F.c(50, 50, 30)]), N_CI, N_TRI,
+      F.fig([F.p([[50, 14], [86, 50], [50, 86], [14, 50]]), N_SQ.s[0]]), N_SQ, null]));
+
+  addFig(2, '黑点的数量按规律增加，问号处应该是哪一个？',
+    dotFig(7, true), [dotFig(6, true), dotFig(5, true), dotFig(7, false)],
+    '黑点依次是 4 个、5 个、6 个，每次多 1 个，下一个应是 7 个。',
+    '点数接近时最容易数错，可以按“上下两列各几个”分组去数。',
+    F.row([dotFig(4, true), dotFig(5, true), dotFig(6, true), N_Q]));
+
+  addFig(2, '方框内竖线的数量在减少，问号处应该是哪一个？',
+    vLinesInBox(1), [vLinesInBox(2), vLinesInBox(3), chipCenter()],
+    '竖线依次是 4 条、3 条、2 条，每次少 1 条，下一个应有 1 条。',
+    '递减题要一路数到底，别在“看起来差不多”时随手选。',
+    F.row([vLinesInBox(4), vLinesInBox(3), vLinesInBox(2), N_Q]));
+
+  addFig(2, '阴影部分占整个圆的比例在变化，问号处应该是哪一个？',
+    F.pieFig(5, 6), [F.pieFig(4, 6), F.pieFig(1, 2), F.pieFig(1, 3)],
+    '阴影依次占 2/6、3/6、4/6，每次增加 1/6，下一项应是 5/6。',
+    '比例题先确认“圆被平均分成几份”，再数阴影占几份。',
+    F.row([F.pieFig(2, 6), F.pieFig(3, 6), F.pieFig(4, 6), N_Q]));
+
+  addFig(2, '两条射线的夹角按规律变化，问号处应该是哪一个？',
+    angleFig(50), [angleFig(60), angleFig(45), angleFig(70)],
+    '夹角依次是 20°、30°、40°，每次增加 10°，下一个应是 50°。',
+    '角度题可以用“半个直角 45°”作参照，估出比它大还是小。',
+    F.row([angleFig(20), angleFig(30), angleFig(40), N_Q]));
+
+  addFig(2, '图形内部的黑点数与外形边数存在固定关系，问号处应该是哪一个？',
+    polyWithDots(7, 4), [polyWithDots(7, 3), polyWithDots(6, 4), polyWithDots(8, 4)],
+    '四边形内 1 个点、五边形内 2 个点、六边形内 3 个点，内部点数始终比边数少 3，所以七边形内应有 4 个点。',
+    '先分别数出“边数”和“点数”，再把两组数字对照找关系。',
+    F.row([polyWithDots(4, 1), polyWithDots(5, 2), polyWithDots(6, 3), N_Q]));
+
+  addFig(2, '长方形每次按相同角度转动，问号处应该是哪一个？',
+    F.fig([F.r(25, 35, 50, 30, { rot: 90 })]), [F.fig([F.r(25, 35, 50, 30, { rot: 120 })]), F.fig([F.r(25, 35, 50, 30, { rot: 45 })]), F.fig([F.r(25, 35, 50, 30, { rot: 60 })])],
+    '长方形依次转了 0°、30°、60°，每次加 30°，下一步应是 90°（长边竖直）。',
+    '转 90° 后长短方向互换，是最容易认出来的“关键角”。',
+    F.row([F.fig([F.r(25, 35, 50, 30, { rot: 0 })]), F.fig([F.r(25, 35, 50, 30, { rot: 30 })]), F.fig([F.r(25, 35, 50, 30, { rot: 60 })]), N_Q]));
+
+  addFig(2, '三角形的个数不变，但每个三角形都在转动，问号处应该是哪一个？',
+    multiTri(2, 20, 135), [multiTri(2, 20, 180), multiTri(2, 20, 90), multiTri(3, 20, 135)],
+    '三角形始终是 2 个，朝向依次是 0°、45°、90°，每次顺时针转 45°，下一步应是 135°。',
+    '“个数不变、朝向在变”的两条线要分开验证：先确认个数，再看角度。',
+    F.row([multiTri(2, 20, 0), multiTri(2, 20, 45), multiTri(2, 20, 90), N_Q]));
+
+  addFig(2, '观察九宫格，每一行边数从左到右依次减少，问号处应该是哪一个？',
+    F.polyFig(5), [F.polyFig(6), F.polyFig(4), F.polyFig(7)],
+    '第一行 5、4、3，第二行 6、5、4，每行从左到右边数减 1，且下一行整体多 1。第三行是 7、6、?，所以问号处是五边形。',
+    '行内递减 + 行间递增，两个方向要一起对，别只看一行。',
+    F.mat([F.polyFig(5), F.polyFig(4), F.polyFig(3),
+      F.polyFig(6), F.polyFig(5), F.polyFig(4),
+      F.polyFig(7), F.polyFig(6), null]));
+
+  /* ---- 挑战 ---- */
+  addFig(3, '每一行的第三个图形是前两个图形“去掉共有、保留独有”的结果，问号处应该是哪一个？',
+    F.fig([F.c(50, 50, 30), F.t(50, 50, 34)]), [F.fig([F.c(50, 50, 30)]), F.fig([F.t(50, 50, 34)]), N_SQ],
+    '第一行：方 + 圆，方 + 三角，共有的是方形，独有的是圆和三角，所以第三个是“圆 + 三角”。',
+    '“求异”有时会留下两个元素，这时第三个图形应是这两个元素的叠加，而不是只留一个。',
+    F.row([F.fig([F.r(18, 18, 64, 64), F.c(50, 50, 30)]), F.fig([F.r(18, 18, 64, 64), F.t(50, 50, 34)]), N_Q]));
+
+  addFig(3, '九宫格中黑点数量遵循同一规律，问号处应该是哪一个？',
+    dotFig(4, true), [dotFig(3, true), dotFig(5, true), dotFig(2, true)],
+    '每一行中，第三个格子的黑点数等于前两个格子的差：5 − 2 = 3，6 − 4 = 2，第三行 7 − 3 = 4。所以问号处应有 4 个黑点。',
+    '矩阵里出现数字关系时，除了“相加”，还要试“相减、相乘”，看哪条规律在三行里都成立。',
+    F.mat([dotFig(5, true), dotFig(2, true), dotFig(3, true),
+      dotFig(6, true), dotFig(4, true), dotFig(2, true),
+      dotFig(7, true), dotFig(3, true), null]));
+
+  addFig(3, '两条射线的夹角按规律增大，问号处应该是哪一个？',
+    angleFig(70), [angleFig(60), angleFig(80), angleFig(50)],
+    '夹角依次是 10°、20°、40°，相邻两次的差是 10°、20°，差本身每次增加 10°，所以下一个差应是 30°，40° + 30° = 70°。',
+    '角度差在变大时，把“差”单独排成数列（10、20、30……）再推下一步。',
+    F.row([angleFig(10), angleFig(20), angleFig(40), N_Q]));
+
+  addFig(3, '图形内部的黑点数与外形边数存在固定关系，问号处应该是哪一个？',
+    polyWithDots(7, 6), [polyWithDots(7, 5), polyWithDots(6, 6), polyWithDots(8, 7)],
+    '四边形内 3 个点、五边形内 4 个点、六边形内 5 个点，点数始终比边数少 1，所以七边形内应有 6 个点。',
+    '“边数 − 点数”的差要拿三个图形一起验证，避免只看两个就下结论。',
+    F.row([polyWithDots(4, 3), polyWithDots(5, 4), polyWithDots(6, 5), N_Q]));
+
+  addFig(3, '圆被直径分割成的块数在变化，问号处应该是哪一个？',
+    circleDiameters(5), [circleDiameters(4), circleDiameters(6), circleDiameters(3)],
+    '2 条直径分成 4 块，3 条分成 6 块，4 条分成 8 块，块数 = 直径数 × 2，所以 5 条直径应分成 10 块。',
+    '过同一点的直径每增加一条，就多切出 2 块。',
+    F.row([circleDiameters(2), circleDiameters(3), circleDiameters(4), N_Q]));
+
+  addFig(3, '外框的边数在减少，而内部黑点数不变，问号处应该是哪一个？',
+    polyWithDots(3, 2), [polyWithDots(3, 1), polyWithDots(4, 2), polyWithDots(2, 2)],
+    '外框依次是六边形、五边形、四边形，边数每次减 1；内部黑点始终是 2 个。所以下一个应是三角形内 2 个点。',
+    '两个特征同时出现时，先用“不变的那个”排除大部分选项，再看变化的那个。',
+    F.row([polyWithDots(6, 2), polyWithDots(5, 2), polyWithDots(4, 2), N_Q]));
+
+  addFig(3, '圆的半径和内部黑点数同时变化，问号处应该是哪一个？',
+    circleDots(26, 4), [circleDots(26, 3), circleDots(30, 4), circleDots(22, 4)],
+    '半径依次是 14、18、22，每次增大 4；黑点依次是 1、2、3 个，每次多 1 个。所以下一个应是半径 26、含 4 个黑点。',
+    '双特征题各推一步再合并，只有同时满足两个条件的选项才对。',
+    F.row([circleDots(14, 1), circleDots(18, 2), circleDots(22, 3), N_Q]));
+
+  addFig(3, '箭头每次转动的角度在递增，问号处应该是哪一个？',
+    F.fig([F.a(50, 50, 210, 60)]), [F.fig([F.a(50, 50, 180, 60)]), F.fig([F.a(50, 50, 240, 60)]), F.fig([F.a(50, 50, 135, 60)])],
+    '箭头依次在 0°、30°、75°、135°，每次多转 30°、45°、60°，下一步应再多转 75°，即 135° + 75° = 210°。',
+    '“每次多转一点”是二阶规律，要把每一步的角度差写出来再加。',
+    F.row([F.fig([F.a(50, 50, 0, 60)]), F.fig([F.a(50, 50, 30, 60)]), F.fig([F.a(50, 50, 75, 60)]), F.fig([F.a(50, 50, 135, 60)]), N_Q]));
+
+  addFig(3, '三角形的个数和朝向同时在变化，问号处应该是哪一个？',
+    multiTri(5, 9, 90), [multiTri(5, 9, 120), multiTri(4, 10, 90), multiTri(5, 12, 90)],
+    '三角形个数依次是 2、3、4，每次加 1；整体朝向依次是 0°、30°、60°，每次顺时针转 30°。所以下一个应是 5 个三角形、各转 90°，并因个数变多而更小。',
+    '个数变多时每个图形自然变小，不要把“变小”当成独立的第三条规律。',
+    F.row([multiTri(2, 20, 0), multiTri(3, 16, 30), multiTri(4, 12, 60), N_Q]));
+
+  addFig(3, '九宫格中，第三个图形的边数是前两个图形边数之和减 1，问号处应该是哪一个？',
+    F.polyFig(10), [F.polyFig(11), F.polyFig(9), F.polyFig(12)],
+    '第一行 3 + 4 − 1 = 6，第二行 4 + 5 − 1 = 8，第三行 5 + 6 − 1 = 10。所以问号处是十边形。',
+    '边数运算题先把每格的边数写成数字矩阵，规律立刻显现。',
+    F.mat([F.polyFig(3), F.polyFig(4), F.polyFig(6),
+      F.polyFig(4), F.polyFig(5), F.polyFig(8),
+      F.polyFig(5), F.polyFig(6), null]));
+
+  addFig(3, '每一行的第三个图形是前两个图形的共同部分，问号处应该是哪一个？',
+    F.fig([F.r(18, 18, 64, 64), F.c(50, 50, 30)]), [N_SQ, N_CI, N_DIA],
+    '第一行“方 + 圆 + 三角”与“方 + 圆”共同含有方形和圆，所以第三个是“方 + 圆”。',
+    '当每个图形都含多个元素时，“求同”要逐个元素比对，不能只看最外层。',
+    F.row([F.fig([F.r(18, 18, 64, 64), F.c(50, 50, 30), F.t(50, 50, 30)]), F.fig([F.r(18, 18, 64, 64), F.c(50, 50, 30)]), N_Q]));
+
+  addFig(3, '长方形在转动的同时逐渐变小，问号处应该是哪一个？',
+    F.fig([mkRotRect(26, 26, 135)]), [F.fig([mkRotRect(34, 34, 135)]), F.fig([mkRotRect(26, 26, 90)]), F.fig([mkRotRect(20, 20, 135)])],
+    '长方形依次转了 0°、45°、90°，每次 45°；同时边长依次缩小（50 → 42 → 34）。所以下一个应是更小的长方形，转 135°。',
+    '双规律题先量角度、再比大小，两个条件都满足的选项只有一个。',
+    F.row([F.fig([mkRotRect(50, 50, 0)]), F.fig([mkRotRect(42, 42, 45)]), F.fig([mkRotRect(34, 34, 90)]), N_Q]));
+
+  addFig(3, '九宫格中黑点数量遵循同一规律，问号处应该是哪一个？',
+    dotFig(7, true), [dotFig(6, true), dotFig(8, true), dotFig(5, true)],
+    '每一行从左到右黑点各加 2：1、3、5；第二行 2、4、6 与第一行同规律；第三行 3、5、? 应是 7。同时每一列自上而下各加 1。',
+    '行列两个方向都能验证时，规律一定成立；只满足一个方向的选项要排除。',
+    F.mat([dotFig(1, true), dotFig(3, true), dotFig(5, true),
+      dotFig(2, true), dotFig(4, true), dotFig(6, true),
+      dotFig(3, true), dotFig(5, true), null]));
+
+  addFig(3, '外框不变，内部黑点在增加，问号处应该是哪一个？',
+    frameWithDots('t', 7), [frameWithDots('t', 6), frameWithDots('c', 7), frameWithDots('t', 5)],
+    '外框始终是三角形，内部黑点依次是 1、3、5 个（每次加 2），所以下一个应有 7 个。',
+    '外部固定、内部按奇数递增，是最常见的复合规律。',
+    F.row([frameWithDots('t', 1), frameWithDots('t', 3), frameWithDots('t', 5), N_Q]));
+
+  addFig(3, '阴影部分占整个圆的比例在变化，问号处应该是哪一个？',
+    F.pieFig(1, 6), [F.pieFig(1, 5), F.pieFig(1, 7), F.pieFig(2, 6)],
+    '阴影依次占 1/3、1/4、1/5，分子都是 1，分母每次加 1，所以下一个应是 1/6。',
+    '分子固定、分母递增时，阴影越来越小，但“占几分之一”才是要判断的量。',
+    F.row([F.pieFig(1, 3), F.pieFig(1, 4), F.pieFig(1, 5), N_Q]));
+
+
   global.BANK_FIGURE = list;
 })(window);
