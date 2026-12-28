@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>认知推理自测 · 思维训练场</title>
-<meta name="description" content="一套自用的认知推理练习：数理、规律、类比、空间、图形五大模块，随机组卷、加权计分、错题解析与通关练习。">
+<meta name="description" content="一套自用的认知推理练习：数理、规律、类比、空间、图形五大模块，随机组卷、百分制评分、错题解析与通关练习。">
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
@@ -26,7 +26,7 @@
     <div class="wrap">
       <div class="hero">
         <h1>先看清自己的推理方式，再一关一关练上去</h1>
-        <p>五个模块随机组卷，按难度加权计分，交卷后给出参考位置和逐题解析。想补短板，就去通关练习按类别、按难度刷。</p>
+        <p>五个模块随机组卷，交卷后给出一个满分 100 的总分、所在分档和逐题解析。想补短板，就去通关练习按类别、按难度刷。</p>
         <div class="chips">
           <span class="chip">数理推理</span>
           <span class="chip">找规律</span>
@@ -41,18 +41,18 @@
         <div id="count-options" class="count-options">
           <button type="button" class="count-btn" data-count="20">
             <span class="count-num">20 题</span>
-            <span class="count-desc">约 6—8 分钟 · 快速摸底</span>
+            <span class="count-desc">约 10—15 分钟 · 快速摸底</span>
           </button>
           <button type="button" class="count-btn selected" data-count="40">
             <span class="count-num">40 题</span>
-            <span class="count-desc">约 12—16 分钟 · 常规自测</span>
+            <span class="count-desc">约 25—30 分钟 · 常规自测</span>
           </button>
           <button type="button" class="count-btn" data-count="60">
             <span class="count-num">60 题</span>
-            <span class="count-desc">约 20—25 分钟 · 完整评估</span>
+            <span class="count-desc">约 35—45 分钟 · 完整评估</span>
           </button>
         </div>
-        <p class="note" style="margin-top:14px">每套卷子按“基础 30% / 进阶 40% / 挑战 30%”的比例，从五个模块中分别抽题；基础题 1 分、进阶题 2 分、挑战题 3 分。</p>
+        <p class="note" style="margin-top:14px">每套卷子从五个模块平均抽题，难度按题量自动配比（20 题、40 题为 2∶4∶2，60 题为 4∶4∶4）；基础题 1 分、进阶题 2 分、挑战题 3 分。</p>
         <div class="start-row">
           <button type="button" class="btn primary" id="btn-start">开始测试</button>
           <span class="muted" id="home-wrong">错题本还是空的</span>
@@ -68,7 +68,8 @@
           <div class="card-title">分数怎么来的</div>
           <p id="norm-status" class="note"></p>
           <p class="muted" style="font-size:13.5px;margin-bottom:0">
-            参考指数以 100 为均值、15 为标准差换算，仅用于观察自己在同一套规则下的变化。
+            总分是百分制：每题按难度计 1—3 分，加权得分 ÷ 全卷满分 × 100。
+            分档按本站固定参考线（得分率均值 55%、标准差 17%）换算，仅用于观察自己在同一套规则下的变化。
             它不依赖全国常模，也不等同于任何标准化智力测验的分数。
           </p>
         </div>
@@ -79,9 +80,17 @@
         <p class="disclaimer">
           <strong>这是自用的认知推理练习工具。</strong>
           题目为原创编写，或按常见题型结构改写，用于熟悉规律、训练思路，不是标准化智力测验，也未使用全国常模；
-          页面中的“参考指数”“超过多少人”都只在本站的评分规则和样本范围内成立，不能用于诊断、评价他人或任何正式用途。
+          页面里的分档位置，按本站自己设定的参考线换算，不代表真实人群比例，也不能用于诊断、评价他人或任何正式用途。
           如果某项能力长期明显影响学习或工作，请寻求专业机构评估。
         </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">家里有 4—9 岁的孩子？</div>
+        <p class="muted" style="margin-top:0">儿童版按年龄分三档（4—5 岁 / 6—7 岁 / 8—9 岁），每档 30 题，每局随机抽 10 道图形、方向、规律小题，不用会数数或算加减；没有倒计时、没有排名和百分位，答错当场讲一句白话解析，题目可朗读。</p>
+        <div class="row-actions">
+          <a class="btn primary" href="kids.html" style="text-decoration:none;display:inline-flex;align-items:center">打开儿童版</a>
+        </div>
       </div>
     </div>
   </section>
@@ -138,7 +147,7 @@
       <div class="card">
         <div class="card-title">三个部分</div>
         <ul class="about-list">
-          <li><strong>自我测试：</strong>在五个模块中随机抽题，按难度加权计分，交卷后给出加权得分、参考指数、参考百分位和各模块表现。</li>
+          <li><strong>自我测试：</strong>在五个模块中随机抽题，交卷后给出一个百分制总分、正确题数、所在分档和各模块表现。</li>
           <li><strong>错题解析：</strong>交卷后只展示答错的题，给出正确答案、完整推导、常见误区和方法提示。</li>
           <li><strong>通关练习：</strong>按类别与难度分为 15 关，每关 8 题，答对 6 题通关并解锁下一关；每题提交后立即判定并给出解析。</li>
         </ul>
@@ -147,11 +156,11 @@
       <div class="card">
         <div class="card-title">计分规则</div>
         <dl class="kv">
-          <dt>题量与结构</dt><dd>20 / 40 / 60 题，五个模块均分，每模块按 3∶4∶3 抽基础、进阶、挑战题。</dd>
+          <dt>题量与结构</dt><dd>20 / 40 / 60 题，五个模块均分，按题量自动配比难度（20 题、40 题为 2∶4∶2，60 题为 4∶4∶4）。</dd>
           <dt>分值</dt><dd>基础题 1 分，进阶题 2 分，挑战题 3 分；加权得分 = 答对题目分值之和。</dd>
-          <dt>得分率</dt><dd>加权得分 ÷ 全卷满分，作为换算参考指数的输入。</dd>
-          <dt>参考指数</dt><dd>均值 100、标准差 15 的换算分数，只反映本次答题在同规则下的相对位置。</dd>
-          <dt>百分位</dt><dd>样本未达门槛时按参考分布估算；达到门槛后自动改用本站有效成绩的经验分布。</dd>
+          <dt>得分（主指标）</dt><dd>百分制：加权得分 ÷ 全卷满分 × 100，四舍五入取整。这是结果页最显眼的那个数字，满分 100。</dd>
+          <dt>分档位置</dt><dd>按本站固定参考线（得分率均值 55%、标准差 17%）把百分制得分换成五个档，用于自我对比，不代表真实人群比例。</dd>
+          <dt>参考指数（副指标）</dt><dd>均值 100、标准差 15 的换算分数，只做补充，和百分制得分是同一组数据的两种表达。</dd>
         </dl>
       </div>
 
@@ -174,7 +183,7 @@
       <div class="card">
         <div class="card-title">数据管理</div>
         <p class="muted" style="margin:0 0 12px">
-          清空后，历史成绩、通关进度、错题本和本站成绩样本都会重置，已解锁的关卡会重新上锁。
+          清空后，历史成绩、未交卷进度、通关进度和错题本都会重置，已解锁的关卡会重新上锁。
         </p>
         <button type="button" class="btn ghost" id="btn-clear-data">清空本站记录</button>
       </div>
@@ -191,7 +200,7 @@
 </main>
 
 <footer class="site-footer">
-  认知推理自测 · 自用练习工具　|　题库持续补充中　|　成绩仅保存在本机浏览器
+  认知推理自测 · 自用练习工具　|　题库持续补充中　|　成绩仅保存在本机浏览器　|　<a href="kids.html" style="color:inherit">儿童版（4—9 岁）</a>
 </footer>
 
 <div id="modal" class="modal hidden">

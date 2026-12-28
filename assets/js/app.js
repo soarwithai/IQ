@@ -16,6 +16,52 @@
     run: null
   };
 
+  var KEY_PROGRESS = 'crt_progress_v1';
+
+  /* ---------------- 未交卷进度（断点续答） ---------------- */
+  function saveProgress() {
+    var t = state.test;
+    if (!t) return;
+    try {
+      localStorage.setItem(KEY_PROGRESS, JSON.stringify({
+        v: 1,
+        ids: t.questions.map(function (q) { return q.id; }),
+        answers: t.answers,
+        index: t.index,
+        seconds: t.seconds,
+        startedAt: t.startedAt || Date.now()
+      }));
+    } catch (e) {}
+  }
+
+  function clearProgress() {
+    try { localStorage.removeItem(KEY_PROGRESS); } catch (e) {}
+  }
+
+  function loadProgress() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY_PROGRESS); } catch (e) { return null; }
+    if (!raw) return null;
+    var p = null;
+    try { p = JSON.parse(raw); } catch (e) { clearProgress(); return null; }
+    if (!p || !p.ids || !p.ids.length || p.v !== 1) { return null; }
+    var byId = {};
+    BANK.all.forEach(function (q) { byId[q.id] = q; });
+    var qs = p.ids.map(function (id) { return byId[id]; });
+    if (qs.some(function (q) { return !q; })) { clearProgress(); return null; }
+    var answers = (p.answers || []).slice(0, qs.length);
+    while (answers.length < qs.length) answers.push(null);
+    var done = answers.filter(function (a) { return a !== null; }).length;
+    if (!done) { return null; }
+    return {
+      questions: qs,
+      answers: answers,
+      index: Math.min(Math.max(0, p.index || 0), qs.length - 1),
+      seconds: Math.max(0, p.seconds || 0),
+      startedAt: p.startedAt || Date.now()
+    };
+  }
+
   /* ---------------- 通用 ---------------- */
   function shuffle(a) {
     var arr = a.slice();
@@ -84,29 +130,46 @@
       box.innerHTML = '<p class="muted">还没有记录。完成一次测试后，这里会显示最近成绩。</p>';
     } else {
       box.innerHTML = history.slice(0, 8).map(function (h) {
+        var s = scoreOf(h);
         return '<div class="history-row">' +
           '<span class="h-date">' + fmtDate(h.t) + '</span>' +
           '<span class="h-count">' + h.count + ' 题</span>' +
-          '<span class="h-score">' + h.earned + '/' + h.max + '</span>' +
-          '<span class="h-idx">指数 ' + h.index + ' · 超过 ' + Math.round(h.percentile) + '%</span>' +
+          '<span class="h-score">' + s + ' 分</span>' +
+          '<span class="h-idx">' + NORM.band(h.percentile).label + '</span>' +
           '</div>';
       }).join('');
     }
 
-    var n = NORM.samples().length;
-    var modeOk = n >= NORM.CONF.minSamples;
-    $('#norm-status').innerHTML = modeOk
-      ? '<span class="tag tag-ok">本站常模已启用</span> 相对水平依据本站已完成的有效成绩分布计算。'
-      : '<span class="tag tag-wait">参考常模</span> 本站样本仍在积累，当前用参考分布估算相对位置，样本达到门槛后自动切换为本站常模。';
+    $('#norm-status').innerHTML = '<span class="tag tag-wait">本站参考线</span> ' + historyCompareText(history);
 
     $$('#count-options .count-btn').forEach(function (b) {
       b.classList.toggle('selected', Number(b.getAttribute('data-count')) === state.count);
     });
 
     var wrong = LS.get(NORM.KEY.WRONG, []);
-    var info = '题库 ' + BANK.count + ' 题';
-    info += wrong.length ? ' · 错题本 ' + wrong.length + ' 道' : ' · 每次抽题不重复';
+    var info = '题库 ' + BANK.count + ' 题 · 五个模块平均抽题';
+    if (wrong.length) info += ' · 错题本 ' + wrong.length + ' 道';
     $('#home-wrong').textContent = info;
+  }
+
+  /* 历史记录统一取百分制得分：老记录只有 pct，再老只有 earned/max */
+  function scoreOf(h) {
+    if (h && typeof h.score === 'number') return h.score;
+    if (h && typeof h.pct === 'number') return Math.round(h.pct * 100);
+    return Math.round((h && h.earned || 0) / (h && h.max || 1) * 100);
+  }
+
+  /* 只用“和自己的过去”对比，不做人群比较 */
+  function historyCompareText(history) {
+    if (!history.length) return '位置按本站固定参考线换算（得分率均值 55%、标准差 17%），不是真实人群样本。完成第一次测试后，这里会显示和你自己上一次的对比。';
+    if (history.length === 1) return '位置按本站固定参考线换算，不是真实人群样本。这是第 1 次记录，再做一次就能看到自己的变化。';
+    var last = scoreOf(history[0]);
+    var prev = history.slice(1, 4);
+    var avg = Math.round(prev.reduce(function (s, h) { return s + scoreOf(h); }, 0) / prev.length);
+    var diff = last - avg;
+    var word = diff === 0 ? '持平' : (diff > 0 ? '高 ' + diff + ' 分' : '低 ' + Math.abs(diff) + ' 分');
+    return '最近一次 ' + last + ' 分，与前 ' + prev.length + ' 次平均 ' + avg + ' 分相比' + word +
+      '。分档按本站参考线换算，不代表真实人群比例。';
   }
 
   function bindHome() {
@@ -129,11 +192,27 @@
     return { 1: e, 2: m, 3: h };
   }
 
-  function selectForCategory(cat, plan, total) {
+  function selectForCategory(cat, plan, total, usedTpl) {
     var chosen = [];
     [1, 2, 3].forEach(function (lv) {
       var pool = shuffle(BANK.pick(cat, lv));
-      chosen = chosen.concat(pool.slice(0, plan[lv]));
+      var need = plan[lv], got = 0;
+      pool.forEach(function (q) {
+        if (got >= need) return;
+        if (q.tpl && usedTpl[q.tpl]) return;
+        if (q.tpl) usedTpl[q.tpl] = 1;
+        chosen.push(q);
+        got++;
+      });
+      if (got < need) {
+        // 该档模板不够时，允许同型题补位，保证卷面结构不塌
+        pool.forEach(function (q) {
+          if (got >= need) return;
+          if (chosen.indexOf(q) >= 0) return;
+          chosen.push(q);
+          got++;
+        });
+      }
     });
     if (chosen.length < total) {
       var used = {};
@@ -147,20 +226,81 @@
   function buildTest(count) {
     var perCat = Math.floor(count / CAT_KEYS.length);
     var plan = difficultyPlan(perCat);
+    var usedTpl = {};
     var qs = [];
-    CAT_KEYS.forEach(function (cat) { qs = qs.concat(selectForCategory(cat, plan, perCat)); });
+    CAT_KEYS.forEach(function (cat) { qs = qs.concat(selectForCategory(cat, plan, perCat, usedTpl)); });
     qs = shuffle(qs);
     if (qs.length < count) {
       var used = {};
       qs.forEach(function (q) { used[q.id] = 1; });
       var rest = shuffle(BANK.all).filter(function (q) { return !used[q.id]; });
-      qs = qs.concat(rest.slice(0, count - qs.length));
+      // 先用没出现过的模板补位，再用剩下的
+      rest.forEach(function (q) {
+        if (qs.length >= count) return;
+        if (q.tpl && usedTpl[q.tpl]) return;
+        if (q.tpl) usedTpl[q.tpl] = 1;
+        qs.push(q);
+      });
+      rest.forEach(function (q) {
+        if (qs.length >= count) return;
+        if (qs.indexOf(q) >= 0) return;
+        qs.push(q);
+      });
     }
     return qs.slice(0, count);
   }
 
+  function addWrong(ids) {
+    if (!ids || !ids.length) return;
+    var wrong = LS.get(NORM.KEY.WRONG, []);
+    var seen = {};
+    wrong.forEach(function (w) { seen[w.id] = 1; });
+    ids.forEach(function (id) {
+      if (!id || seen[id]) return;
+      wrong.unshift({ id: id, t: Date.now() });
+      seen[id] = 1;
+    });
+    LS.set(NORM.KEY.WRONG, wrong.slice(0, 300));
+  }
+
   /* ---------------- 测试流程 ---------------- */
   function startTest(count) {
+    var saved = loadProgress();
+    if (saved) {
+      modal('有一套没做完的测试',
+        '<p>上次（' + fmtDate(saved.startedAt) + '）做到第 ' + (saved.index + 1) + ' / ' + saved.questions.length +
+        ' 题，已答 ' + saved.answers.filter(function (a) { return a !== null; }).length + ' 题。</p>' +
+        '<p class="note">继续会保留原来的作答和计时；重新开始会放弃上次的进度。</p>', [
+          { label: '重新开始', cls: 'ghost', onClick: function () { clearProgress(); beginTest(count); } },
+          { label: '继续上次', cls: 'primary', onClick: function () { resumeTest(saved); } }
+        ]);
+      return;
+    }
+    beginTest(count);
+  }
+
+  function stopTimer() {
+    if (state.test && state.test.timer) {
+      clearInterval(state.test.timer);
+      state.test.timer = null;
+    }
+  }
+
+  function startTimer() {
+    var t = state.test;
+    if (!t) return;
+    if (t.timer) clearInterval(t.timer);
+    $('#test-timer').textContent = fmtTime(t.seconds);
+    t.timer = setInterval(function () {
+      if (!state.test) return;
+      state.test.seconds++;
+      $('#test-timer').textContent = fmtTime(state.test.seconds);
+      if (state.test.seconds % 15 === 0) saveProgress();
+    }, 1000);
+  }
+
+  function beginTest(count) {
+    stopTimer();
     var questions = buildTest(count);
     var maxPoints = questions.reduce(function (s, q) { return s + q.points; }, 0);
     state.test = {
@@ -170,15 +310,31 @@
       index: 0,
       maxPoints: maxPoints,
       seconds: 0,
+      startedAt: Date.now(),
       timer: null
     };
-    $('#test-timer').textContent = '00:00';
     $('#test-counter').textContent = '0 / ' + questions.length + ' 已答';
-    state.test.timer = setInterval(function () {
-      if (!state.test) return;
-      state.test.seconds++;
-      $('#test-timer').textContent = fmtTime(state.test.seconds);
-    }, 1000);
+    startTimer();
+    buildSheet();
+    show('test');
+    renderQuestion();
+    saveProgress();
+  }
+
+  function resumeTest(saved) {
+    stopTimer();
+    var questions = saved.questions;
+    state.test = {
+      count: questions.length,
+      questions: questions,
+      answers: saved.answers,
+      index: saved.index,
+      maxPoints: questions.reduce(function (s, q) { return s + q.points; }, 0),
+      seconds: saved.seconds,
+      startedAt: saved.startedAt,
+      timer: null
+    };
+    startTimer();
     buildSheet();
     show('test');
     renderQuestion();
@@ -194,6 +350,7 @@
       b.addEventListener('click', function () {
         state.test.index = Number(b.getAttribute('data-i'));
         renderQuestion();
+        saveProgress();
       });
     });
     updateSheet();
@@ -241,6 +398,7 @@
         $$('#q-card .option').forEach(function (x) { x.classList.remove('selected'); });
         b.classList.add('selected');
         updateSheet();
+        saveProgress();
       });
     });
 
@@ -259,6 +417,7 @@
     if (next < 0 || next >= t.questions.length) return;
     t.index = next;
     renderQuestion();
+    saveProgress();
   }
 
   function submitTest() {
@@ -295,25 +454,17 @@
 
     var pct = earned / t.maxPoints;
     var ev = NORM.evaluate(pct);
-    NORM.addSample(pct);
+    clearProgress();
 
     var history = LS.get(NORM.KEY.HISTORY, []);
     history.unshift({
       t: Date.now(), count: t.count, earned: earned, max: t.maxPoints,
-      pct: pct, index: ev.index, percentile: ev.percentile, seconds: t.seconds
+      pct: pct, score: Math.round(pct * 100), index: ev.index, percentile: ev.percentile, seconds: t.seconds
     });
     LS.set(NORM.KEY.HISTORY, history.slice(0, 20));
 
-    var wrong = LS.get(NORM.KEY.WRONG, []);
-    var seen = {};
-    wrong.forEach(function (w) { seen[w.id] = 1; });
-    t.questions.forEach(function (q, i) {
-      if (t.answers[i] !== q.answer && !seen[q.id]) {
-        wrong.unshift({ id: q.id, t: Date.now() });
-        seen[q.id] = 1;
-      }
-    });
-    LS.set(NORM.KEY.WRONG, wrong.slice(0, 300));
+    addWrong(t.questions.filter(function (q, i) { return t.answers[i] !== q.answer; })
+      .map(function (q) { return q.id; }));
 
     renderResult(t, { earned: earned, correct: correct, pct: pct, ev: ev, perCat: perCat });
     show('result');
@@ -323,30 +474,46 @@
   /* ---------------- 结果页 ---------------- */
   function renderResult(t, r) {
     var ev = r.ev;
-    var modeLabel = ev.mode === 'site' ? '本站常模' : '参考常模';
-    var modeNote = ev.mode === 'site'
-      ? '相对位置按本站已完成的有效成绩分布计算。'
-      : '本站样本仍在积累，当前按参考分布估算，样本达到门槛后自动切换为本站常模。';
+
+    var wrongItems = [];
+    t.questions.forEach(function (q, i) {
+      if (t.answers[i] !== q.answer) wrongItems.push({ q: q, i: i, picked: t.answers[i] });
+    });
 
     var html = '';
+    var score100 = Math.round(r.pct * 100);
+    var avgSec = t.count ? Math.round(t.seconds / t.count) : 0;
     html += '<div class="result-hero card">';
     html += '<div class="rh-left">';
-    html += '<div class="score-big">' + r.earned + '<span>/' + t.maxPoints + '</span></div>';
-    html += '<div class="score-sub">加权得分 · 正确 ' + r.correct + '/' + t.count + ' 题 · 用时 ' + fmtTime(t.seconds) + '</div>';
+    html += '<div class="score-lbl">得分（百分制）</div>';
+    html += '<div class="score-big">' + score100 + '<span>/100</span></div>';
+    html += '<div class="score-sub">正确 ' + r.correct + '/' + t.count + ' 题 · 用时 ' + fmtTime(t.seconds) +
+      ' · 平均每题 ' + avgSec + ' 秒</div>';
+    html += '<div class="score-note">计分：每题按难度 1 / 2 / 3 分加权，本次 ' + r.earned + '/' + t.maxPoints +
+      ' 分，换算成百分制为 ' + score100 + ' 分（四舍五入）。</div>';
     html += '</div>';
     html += '<div class="rh-right">';
-    html += '<div class="idx-num">' + ev.index + '</div>';
-    html += '<div class="idx-label">参考指数（均值 100，标准差 15）</div>';
-    html += '<div class="idx-band tag-band-' + ev.band.key + '">' + ev.band.label + '</div>';
+    html += '<div class="band-big tag-band-' + ev.band.key + '">' + ev.band.label + '</div>';
+    html += '<div class="idx-label">本站参考线分档</div>';
     html += '</div>';
+    html += '</div>';
+
+    html += '<div class="result-top-actions">';
+    html += '<button type="button" class="btn primary" id="btn-again-top">再测一次</button>';
+    html += '<button type="button" class="btn" id="btn-to-practice-top">去通关练习</button>';
+    if (wrongItems.length) {
+      html += '<button type="button" class="btn ghost" id="btn-jump-wrong">看错题解析（' + wrongItems.length + '）</button>';
+    }
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="card-title">在参考人群中的位置 <span class="tag">' + modeLabel + '</span></div>';
-    html += '<div class="pct-line">约高于 <strong>' + Math.round(ev.percentile) + '%</strong> 的参考人群</div>';
+    html += '<div class="card-title">这代表什么 <span class="tag">本站参考线</span></div>';
+    html += '<div class="band-line"><strong class="band-name tag-band-' + ev.band.key + '">' + ev.band.label + '</strong>' +
+      '<span class="band-note">参考指数 ' + ev.index + '（100 为均值）</span></div>';
     html += '<div class="pct-track"><div class="pct-fill" style="width:' + Math.max(2, ev.percentile) + '%"></div></div>';
-    html += '<div class="pct-scale"><span>0%</span><span>50%</span><span>100%</span></div>';
-    html += '<p class="note">' + modeNote + ' ' + ev.band.text + '</p>';
+    html += '<div class="pct-scale"><span>偏低</span><span>参考中线</span><span>偏高</span></div>';
+    html += '<p class="note">' + ev.band.text + '</p>';
+    html += '<p class="note muted">位置按本站固定参考线（得分率均值 55%、标准差 17%）换算，只用于和自己对比，不代表真实人群比例，也不等同于标准化测验的百分位。</p>';
     html += '</div>';
 
     // 模块表现
@@ -375,20 +542,26 @@
     html += '</div>';
 
     // 错题解析
-    var wrongItems = [];
-    t.questions.forEach(function (q, i) {
-      if (t.answers[i] !== q.answer) wrongItems.push({ q: q, i: i, picked: t.answers[i] });
-    });
-
-    html += '<div class="card">';
+    html += '<div class="card" id="result-wrong">';
     html += '<div class="card-title">错题解析 <span class="tag">共 ' + wrongItems.length + ' 题</span></div>';
     if (!wrongItems.length) {
       html += '<p class="muted">本次全部答对，没有错题。</p>';
     } else {
+      var wcnt = {};
+      CAT_KEYS.forEach(function (k) { wcnt[k] = 0; });
+      wrongItems.forEach(function (it) { wcnt[it.q.cat]++; });
+      html += '<div class="chips filter-row">';
+      html += '<button type="button" class="chip-btn active" data-filter="all">全部 ' + wrongItems.length + '</button>';
+      CAT_KEYS.forEach(function (k) {
+        if (wcnt[k]) {
+          html += '<button type="button" class="chip-btn" data-filter="' + k + '">' + CATS[k].name + ' ' + wcnt[k] + '</button>';
+        }
+      });
+      html += '</div>';
       html += '<p class="note">每题都给出正确答案、推导过程和方法提示，建议先看懂再去做同类练习。</p>';
       wrongItems.forEach(function (it) {
         var q = it.q;
-        html += '<details class="wrong-item">';
+        html += '<details class="wrong-item" data-cat="' + q.cat + '">';
         html += '<summary>';
         html += '<span class="w-no">第 ' + (it.i + 1) + ' 题</span>';
         html += '<span class="w-cat">' + CATS[q.cat].name + ' · ' + QC.LEVEL_NAME[q.level] + '</span>';
@@ -419,7 +592,17 @@
 
     $('#view-result .wrap').innerHTML = html;
 
-    $('#btn-again').addEventListener('click', function () { show('home'); renderHome(); });
+    $('#btn-again').addEventListener('click', function () { startTest(t.count); });
+    $('#btn-again-top').addEventListener('click', function () { startTest(t.count); });
+    $('#btn-to-practice-top').addEventListener('click', function () { renderPractice(); show('practice'); });
+    var jw = $('#btn-jump-wrong');
+    if (jw) {
+      jw.addEventListener('click', function () {
+        var sec = $('#result-wrong');
+        if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+    bindCatFilter('#view-result');
     $('#btn-home').addEventListener('click', function () { show('home'); renderHome(); });
     $('#btn-to-practice').addEventListener('click', function () { renderPractice(); show('practice'); });
     var ea = $('#btn-expand-all');
@@ -431,6 +614,23 @@
         ea.textContent = open ? '展开全部解析' : '收起全部解析';
       });
     }
+  }
+
+  /* 错题按模块筛选 */
+  function bindCatFilter(rootSel) {
+    var chips = $$(rootSel + ' .filter-row .chip-btn');
+    if (!chips.length) return;
+    chips.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var f = b.getAttribute('data-filter');
+        chips.forEach(function (x) { x.classList.remove('active'); });
+        b.classList.add('active');
+        $$(rootSel + ' .wrong-item').forEach(function (d) {
+          var show = (f === 'all' || d.getAttribute('data-cat') === f);
+          d.style.display = show ? '' : 'none';
+        });
+      });
+    });
   }
 
   /* ---------------- 通关练习 ---------------- */
@@ -483,10 +683,19 @@
     if (!valid.length) {
       html += '<p class="muted">做完测试后，答错的题会自动收进这里，方便反复看解析。</p>';
     } else {
-      html += '<p class="note">错题按时间倒序排列，点开可看原题、正确答案和解析。</p>';
+      var bc = {};
+      CAT_KEYS.forEach(function (k) { bc[k] = 0; });
+      valid.forEach(function (w) { bc[byId[w.id].cat]++; });
+      html += '<div class="chips filter-row">';
+      html += '<button type="button" class="chip-btn active" data-filter="all">全部 ' + valid.length + '</button>';
+      CAT_KEYS.forEach(function (k) {
+        if (bc[k]) html += '<button type="button" class="chip-btn" data-filter="' + k + '">' + CATS[k].name + ' ' + bc[k] + '</button>';
+      });
+      html += '</div>';
+      html += '<p class="note">错题按时间倒序排列，点开可看原题、正确答案和解析' + (valid.length > 60 ? '；下面按最近的 60 道显示' : '') + '。</p>';
       valid.slice(0, 60).forEach(function (w, idx) {
         var q = byId[w.id];
-        html += '<details class="wrong-item">';
+        html += '<details class="wrong-item" data-cat="' + q.cat + '">';
         html += '<summary><span class="w-no">' + (idx + 1) + '</span>' +
           '<span class="w-cat">' + CATS[q.cat].name + ' · ' + QC.LEVEL_NAME[q.level] + '</span>' +
           '<span class="w-mark">' + q.stem.slice(0, 24) + (q.stem.length > 24 ? '…' : '') + '</span></summary>';
@@ -516,6 +725,7 @@
       });
     });
     $('#btn-practice-home').addEventListener('click', function () { show('home'); renderHome(); });
+    bindCatFilter('#view-practice');
     var cw = $('#btn-clear-wrong');
     if (cw) {
       cw.addEventListener('click', function () {
@@ -622,7 +832,7 @@
         if (run.picked === null) return;
         run.submitted = true;
         if (run.picked === q.answer) run.correct++;
-        else run.wrongIds.push(q.id);
+        else { run.wrongIds.push(q.id); addWrong([q.id]); }
         renderRun();
       });
     }
@@ -636,7 +846,14 @@
         renderRun();
       });
     }
-    $('#btn-quit').addEventListener('click', function () { renderPractice(); show('practice'); });
+    $('#btn-quit').addEventListener('click', function () {
+      var touched = run.index > 0 || run.submitted || run.correct > 0;
+      if (!touched) { renderPractice(); show('practice'); return; }
+      modal('退出本关？', '<p>本关已答的进度不会保留；答错的题已经记进错题本。</p>', [
+        { label: '继续答题', cls: 'ghost' },
+        { label: '退出本关', cls: 'primary', onClick: function () { renderPractice(); show('practice'); } }
+      ]);
+    });
   }
 
   function renderRunEnd() {
@@ -674,24 +891,37 @@
   }
 
   /* ---------------- 初始化 ---------------- */
+  function goNav(v) {
+    if (v === 'practice') { renderPractice(); show('practice'); return; }
+    if (v === 'home') { renderHome(); show('home'); return; }
+    show(v);
+  }
+
   function bindNav() {
     $$('.nav-btn').forEach(function (b) {
       b.addEventListener('click', function () {
         var v = b.getAttribute('data-nav');
-        if (v === 'practice') { renderPractice(); show('practice'); return; }
-        if (v === 'home') { renderHome(); show('home'); return; }
-        show(v);
+        if (state.view === 'test' && state.test && v !== 'test') {
+          saveProgress();
+          modal('离开这次测试？',
+            '<p>已作答的题目和计时会保存在这台设备上，下次打开可以接着做。</p>', [
+              { label: '继续答题', cls: 'ghost' },
+              { label: '保存并离开', cls: 'primary', onClick: function () { saveProgress(); stopTimer(); goNav(v); } }
+            ]);
+          return;
+        }
+        goNav(v);
       });
     });
     var clearBtn = $('#btn-clear-data');
     if (clearBtn) {
       clearBtn.addEventListener('click', function () {
         modal('清空本站记录',
-          '<p>历史成绩、通关进度、错题本和成绩样本都会被删除，且无法恢复。</p>',
+          '<p>历史成绩、未交卷进度、通关进度和错题本都会被删除，且无法恢复。</p>',
           [{ label: '取消', cls: 'ghost' }, {
             label: '确认清空', cls: 'primary',
             onClick: function () {
-              [NORM.KEY.SAMPLES, NORM.KEY.HISTORY, NORM.KEY.PRACTICE, NORM.KEY.WRONG].forEach(function (k) {
+              [NORM.KEY.SAMPLES, NORM.KEY.HISTORY, NORM.KEY.PRACTICE, NORM.KEY.WRONG, KEY_PROGRESS].forEach(function (k) {
                 try { localStorage.removeItem(k); } catch (e) {}
               });
               state.history = [];
@@ -728,5 +958,16 @@
     bindHome();
     renderHome();
     show('home');
+
+    var saved = loadProgress();
+    if (saved) {
+      modal('上次有一套没做完的测试',
+        '<p>' + fmtDate(saved.startedAt) + ' 开始的那套 ' + saved.questions.length + ' 题测试，做到第 ' + (saved.index + 1) + ' / ' +
+        saved.questions.length + ' 题，已答 ' + saved.answers.filter(function (a) { return a !== null; }).length + ' 题。</p>' +
+        '<p class="note">继续会保留原来的作答和计时。</p>', [
+          { label: '先不管', cls: 'ghost' },
+          { label: '继续作答', cls: 'primary', onClick: function () { resumeTest(saved); } }
+        ]);
+    }
   });
 })();

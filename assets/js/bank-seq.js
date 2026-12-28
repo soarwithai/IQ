@@ -254,16 +254,20 @@
 
   /* 基础 */
   [[2, 3], [3, 4], [5, 2], [1, 5], [4, 3], [6, 2], [7, 4], [8, 3]].forEach(function (p) { genArith(1, p[0], p[1]); });
-  [[2], [3], [5], [6], [8], [9]].forEach(function (p) { genSquare(1, p[0]); });
-  [[1, 2], [2, 2], [3, 2], [1, 3], [2, 3]].forEach(function (p) { genGeo(1, p[0], p[1]); });
-  [[1, 1, 1], [2, 2, 1], [3, 1, 2], [5, 3, 2]].forEach(function (p) { genDiffGrow(1, p[0], p[1], p[2]); });
-  [[0, 2], [1, 2], [0, 3]].forEach(function (p) { genLetter(1, p[0], p[1]); });
-  [[1], [2], [4]].forEach(function (p) { genTri(1, p[0]); });
+  [[2], [3], [5], [6], [8]].forEach(function (p) { genSquare(1, p[0]); });
+  [[1, 2], [3, 2], [1, 3], [2, 3]].forEach(function (p) { genGeo(1, p[0], p[1]); });
+  [[2, 2]].forEach(function (p) { genGeo(2, p[0], p[1]); });
+  [[1, 1, 1], [3, 1, 2], [5, 3, 2]].forEach(function (p) { genDiffGrow(1, p[0], p[1], p[2]); });
+  [[2, 2, 1]].forEach(function (p) { genDiffGrow(2, p[0], p[1], p[2]); });
+  [[0, 2], [1, 2]].forEach(function (p) { genLetter(1, p[0], p[1]); });
+  [[0, 3]].forEach(function (p) { genLetter(2, p[0], p[1]); });
+  [[1], [2]].forEach(function (p) { genTri(1, p[0]); });
+  [[4]].forEach(function (p) { genTri(2, p[0]); });
 
   /* 进阶 */
-  [[10, 7], [12, 9], [15, 6], [20, 11], [25, 8]].forEach(function (p) { genArith(2, p[0], p[1]); });
+  [[10, 7], [12, 9], [15, 6], [20, 11], [25, 8]].forEach(function (p) { genArith(1, p[0], p[1]); });
   [[1, 4], [2, 5], [3, 4], [1, 5], [4, 3]].forEach(function (p) { genGeo(2, p[0], p[1]); });
-  [[11], [12], [15], [20], [7]].forEach(function (p) { genSquare(2, p[0]); });
+  [[11], [12], [15], [20], [7], [9]].forEach(function (p) { genSquare(2, p[0]); });
   [[2, 3, 3], [4, 2, 4], [1, 4, 2], [6, 5, 3]].forEach(function (p) { genDiffGrow(2, p[0], p[1], p[2]); });
   [[1, 6, 20, 4], [2, 5, 30, 6], [3, 4, 15, 5], [5, 7, 40, 8]].forEach(function (p) { genInterleave(2, p[0], p[1], p[2], p[3]); });
   [[2, 1, 1], [3, 2, 1], [1, 3, 2], [4, 1, 2], [2, 2, 3]].forEach(function (p) { genMulPlus(2, p[0], p[1], p[2]); });
@@ -284,19 +288,19 @@
   genGeo(1, 2, 4);
   genSquare(1, 4);
   genDiffGrow(1, 8, 2, 1);
-  genFact(1, 3);
-  genLetter(1, 3, 4);
+  genFact(3, 3);
+  genLetter(2, 3, 4);
 
-  genArith(2, 9, 5);
+  genArith(1, 9, 5);
   genGeo(2, 6, 2);
   genSquare(2, 30);
   genInterleave(2, 7, 4, 20, 5);
   genTri(2, 5);
-  genN3N2(2, 6);
+  genN3N2(3, 6);
   genLetter(2, 5, 3);
 
-  genArith(3, 11, 9);
-  genGeo(3, 5, 3);
+  genArith(2, 11, 9);
+  genGeo(1, 5, 3);
   genCube(3, 6);
   genFact(3, 4);
   genSquarePlus(3, 5);

@@ -1,6 +1,7 @@
-/* 计分与常模：加权得分 → 参考指数 / 百分位
-   说明：不使用全国常模。默认采用“参考分布”近似；
-   当本站累计完成的有效测试达到阈值后，自动切换为本站样本的经验百分位。 */
+/* 计分与位置换算：加权得分 → 参考指数 / 分档位置
+   说明：不使用全国常模，也不声称真实人群样本。
+   目前只有“本站固定参考线”一种换算：得分率均值 55%、标准差 17%。
+   历史成绩只用于和“自己的过去”对比，不参与任何人群比较。 */
 (function (global) {
   'use strict';
 
@@ -22,10 +23,8 @@
   var KEY_WRONG = 'crt_wrong_v1';
 
   var CONF = {
-    pMean: 0.55,     // 参考分布：加权得分率的均值
-    pSd: 0.17,       // 参考分布：标准差
-    minSamples: 100, // 达到该样本量后启用本站经验常模
-    maxSamples: 3000
+    pMean: 0.55,     // 本站参考线：加权得分率的均值
+    pSd: 0.17        // 本站参考线：标准差
   };
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -67,65 +66,30 @@
     return s * y;
   }
 
-  function samples() {
-    var arr = LS.get(KEY_SAMPLES, []);
-    return Object.prototype.toString.call(arr) === '[object Array]' ? arr : [];
-  }
-
-  function addSample(pct) {
-    var arr = samples();
-    arr.push(Math.round(pct * 1000) / 1000);
-    if (arr.length > CONF.maxSamples) arr = arr.slice(arr.length - CONF.maxSamples);
-    LS.set(KEY_SAMPLES, arr);
-    return arr.length;
-  }
-
-  function empiricalPercentile(p, arr) {
-    var less = 0, equal = 0;
-    arr.forEach(function (v) {
-      if (v < p) less++;
-      else if (v === p) equal++;
-    });
-    return (less + equal * 0.5) / arr.length * 100;
-  }
-
   function band(percentile) {
-    if (percentile >= 97.5) return { key: 'top', label: '突出表现区', text: '推理表现明显高于参考水平，可以尝试更高难度的题目。' };
-    if (percentile >= 84) return { key: 'high', label: '良好表现区', text: '整体推理表现较稳定，已有部分模块表现突出。' };
-    if (percentile >= 50) return { key: 'mid', label: '稳定表现区', text: '整体处于中间水平，规律识别与计算速度还有提升空间。' };
+    if (percentile >= 97.5) return { key: 'top', label: '突出表现区', text: '题目完成度和难度推进都较顺利，可以到挑战关卡里试更难的题。' };
+    if (percentile >= 84) return { key: 'high', label: '良好表现区', text: '多数模块表现稳定，个别模块还有明显的提升空间。' };
+    if (percentile >= 50) return { key: 'mid', label: '稳定表现区', text: '常规题型基本能应对，规律识别和计算熟练度是下一步重点。' };
     if (percentile >= 16) return { key: 'base', label: '基础区间', text: '基础题型已经上手，建议从练习模式的进阶关卡开始补强。' };
     return { key: 'start', label: '起步区间', text: '建议先做基础关卡，熟悉常见规律后再挑战更高难度。' };
   }
 
-  /* pct 为加权得分率 0—1 */
+  /* pct 为加权得分率 0—1；只按本站固定参考线换算，不做人群比较 */
   function evaluate(pct) {
-    var arr = samples();
-    var n = arr.length;
-    var percentile, index, mode;
-    if (n >= CONF.minSamples) {
-      percentile = clamp(empiricalPercentile(pct, arr), 0.5, 99.5);
-      index = clamp(100 + 15 * probit(percentile / 100), 55, 145);
-      mode = 'site';
-    } else {
-      var z = (pct - CONF.pMean) / CONF.pSd;
-      percentile = clamp(50 * (1 + erf(z / Math.SQRT2)), 0.5, 99.5);
-      index = clamp(100 + 15 * z, 55, 145);
-      mode = 'ref';
-    }
+    var z = (pct - CONF.pMean) / CONF.pSd;
+    var percentile = clamp(50 * (1 + erf(z / Math.SQRT2)), 0.5, 99.5);
+    var index = clamp(100 + 15 * z, 55, 145);
     return {
       percentile: percentile,
       index: Math.round(index),
-      mode: mode,
-      band: band(percentile),
-      n: n
+      mode: 'ref',
+      band: band(percentile)
     };
   }
 
   global.NORM = {
     CONF: CONF,
     evaluate: evaluate,
-    addSample: addSample,
-    samples: samples,
     band: band,
     probit: probit,
     LS: LS,

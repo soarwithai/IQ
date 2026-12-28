@@ -309,10 +309,20 @@ html, body {
 
 /* ---------- 结果 ---------- */
 .result-hero { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-.score-big { font-size: 52px; font-weight: 800; line-height: 1.1; letter-spacing: -1px; }
+.score-lbl { font-size: 12.5px; color: var(--muted); font-weight: 600; letter-spacing: .5px; }
+.score-big { font-size: 56px; font-weight: 800; line-height: 1.05; letter-spacing: -1px; }
 .score-big span { font-size: 20px; color: var(--muted); font-weight: 600; margin-left: 4px; }
-.score-sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.score-sub { color: var(--muted); font-size: 14px; margin-top: 6px; }
+.score-note { color: var(--muted); font-size: 12.5px; line-height: 1.6; margin-top: 8px; max-width: 430px; }
 .rh-right { text-align: right; }
+.band-big {
+  display: inline-block;
+  font-size: 26px;
+  font-weight: 800;
+  padding: 8px 20px;
+  border-radius: 999px;
+  letter-spacing: .5px;
+}
 .idx-num { font-size: 42px; font-weight: 800; color: var(--brand-deep); line-height: 1.1; }
 .idx-label { font-size: 12.5px; color: var(--muted); }
 .idx-band {
@@ -330,9 +340,18 @@ html, body {
 .tag-band-mid { background: var(--brand-soft); color: var(--brand-deep); }
 .tag-band-base { background: #fff5e3; color: var(--warn); }
 .tag-band-start { background: #f1f3f7; color: var(--ink-2); }
+/* hero 里的分档胶囊比 chip 更醒目：同色系加深一档 */
+.band-big.tag-band-top { background: #efe0ff; color: #6f2bbd; }
+.band-big.tag-band-high { background: #d9f4e4; color: #0f7a43; }
+.band-big.tag-band-mid { background: #e2ebfa; color: #1f4e9c; }
+.band-big.tag-band-base { background: #fdebd0; color: #9c6206; }
+.band-big.tag-band-start { background: #e6eaf1; color: #3a4150; }
 
 .pct-line { font-size: 15px; color: var(--ink-2); }
 .pct-line strong { font-size: 24px; color: var(--brand-deep); }
+.band-line { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 2px 0 4px; }
+.band-name { font-size: 20px; padding: 3px 12px; border-radius: 99px; }
+.band-note { font-size: 13px; color: var(--muted); }
 .pct-track { height: 12px; background: #e9eef8; border-radius: 99px; margin: 10px 0 6px; overflow: hidden; }
 .pct-fill { height: 100%; background: linear-gradient(90deg, #7aa6ff, var(--brand)); border-radius: 99px; }
 .pct-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
@@ -376,6 +395,21 @@ html, body {
 .w-tip { font-size: 13.5px; color: #6b5b2a; background: #fffaf0; border-radius: 8px; padding: 8px 12px; }
 
 .row-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.result-top-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 16px; }
+.filter-row { margin: 10px 0 12px; }
+.chip-btn {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ink-2);
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.chip-btn:hover { border-color: #cddcff; }
+.chip-btn.active { color: var(--brand-deep); background: var(--brand-soft); border-color: #cddcff; font-weight: 600; }
 .row-actions.end { justify-content: center; margin: 22px 0 10px; }
 
 /* ---------- 练习 ---------- */
@@ -487,7 +521,8 @@ html, body {
   .mod-name { width: 110px; }
   .result-hero { flex-direction: column; align-items: flex-start; }
   .rh-right { text-align: left; }
-  .score-big { font-size: 42px; }
+  .score-big { font-size: 46px; }
+  .band-big { font-size: 21px; padding: 6px 15px; }
   .level-row { grid-template-columns: 1fr; }
   .nav-btn { padding: 6px 9px; font-size: 13px; }
   .q-card { padding: 20px 18px; }
@@ -495,6 +530,6 @@ html, body {
 }
 
 @media print {
-  .topbar, .site-footer, .row-actions, .test-actions { display: none; }
+  .topbar, .site-footer, .row-actions, .result-top-actions, .filter-row, .test-actions { display: none; }
   .card { box-shadow: none; border-color: #ccc; }
 }
